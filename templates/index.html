@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Klasifikasi Tumor Kanker Payudara</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: #831843; color: #1f2937;
+      display: flex; align-items: center; justify-content: center; padding: 24px;
+    }
+    .wrap { display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; max-width: 980px; width: 100%; }
+    .card { background: #fff; border-radius: 14px; padding: 26px; box-shadow: 0 10px 30px rgba(0,0,0,.2); }
+    h1 { font-size: 1.35rem; margin: 0 0 4px; }
+    h2 { font-size: 1.05rem; margin: 22px 0 0; }
+    .sub { color: #6b7280; font-size: .9rem; margin: 0 0 14px; }
+    .contoh { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .contoh button {
+      padding: 6px 12px; border: 1px solid #d1d5db; border-radius: 999px;
+      background: #fff; font-size: .82rem; cursor: pointer;
+    }
+    .contoh button:hover { background: #fdf2f8; border-color: #db2777; }
+    form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+    label { font-size: .85rem; font-weight: 600; display: block; margin-bottom: 4px; }
+    label small { display: block; font-weight: 400; color: #6b7280; font-size: .75rem; }
+    input { width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: .95rem; }
+    input:focus { outline: 2px solid #ec4899; border-color: transparent; }
+    .submit {
+      grid-column: 1 / -1; margin-top: 6px; padding: 12px; border: 0; border-radius: 8px;
+      background: #be185d; color: #fff; font-size: 1rem; font-weight: 600; cursor: pointer;
+    }
+    .submit:hover { background: #9d174d; }
+    .label-hasil { font-size: 2.4rem; font-weight: 700; margin: 4px 0 10px; }
+    .Ganas { color: #b91c1c; }
+    .Jinak { color: #15803d; }
+    .bar { height: 12px; border-radius: 999px; background: #dcfce7; overflow: hidden; }
+    .bar div { height: 100%; background: #dc2626; }
+    .bar-label { display: flex; justify-content: space-between; font-size: .8rem; margin-top: 6px; color: #4b5563; }
+    .muted { color: #6b7280; font-size: .85rem; line-height: 1.5; }
+    .error { background: #fee2e2; color: #991b1b; padding: 10px; border-radius: 8px; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: .85rem; margin-top: 10px; }
+    td { padding: 5px 0; border-bottom: 1px solid #f3f4f6; }
+    td:last-child { text-align: right; font-weight: 600; }
+    @media (max-width: 760px) { .wrap, form { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Klasifikasi Tumor Kanker Payudara</h1>
+      <p class="sub">Masukkan hasil pengukuran sel dari citra biopsi, lalu klik Klasifikasi.</p>
+      <div class="contoh">
+        <button type="button" onclick="isi('jinak')">Isi contoh tumor jinak</button>
+        <button type="button" onclick="isi('ganas')">Isi contoh tumor ganas</button>
+      </div>
+      {% if error %}<div class="error">{{ error }}</div>{% endif %}
+      <form method="POST" action="/">
+        {% for fitur, name, label, ket, mn, mx, step, default in fields %}
+        <div>
+          <label for="{{ name }}">{{ label }}<small>{{ ket }}</small></label>
+          <input type="number" id="{{ name }}" name="{{ name }}"
+                 min="{{ mn }}" max="{{ mx }}" step="{{ step }}"
+                 value="{{ nilai[name] }}" required>
+        </div>
+        {% endfor %}
+        <button type="submit" class="submit">Klasifikasi</button>
+      </form>
+    </div>
+
+    <div class="card">
+      {% if hasil %}
+        <p class="muted">Hasil klasifikasi tumor</p>
+        <div class="label-hasil {{ hasil.label }}">{{ hasil.label }}</div>
+        <div class="bar"><div style="width: {{ hasil.p_ganas }}%"></div></div>
+        <div class="bar-label"><span>Ganas {{ hasil.p_ganas }}%</span><span>Jinak {{ hasil.p_jinak }}%</span></div>
+      {% else %}
+        <p class="muted">Hasil klasifikasi akan muncul di sini.</p>
+      {% endif %}
+
+      <h2>Tentang model</h2>
+      <table>
+        <tr><td>Algoritma</td><td>{{ info.model }}</td></tr>
+        <tr><td>Akurasi (data uji)</td><td>{{ (info.accuracy * 100)|round(1) }}%</td></tr>
+        <tr><td>Recall kelas ganas</td><td>{{ (info.recall_ganas * 100)|round(1) }}%</td></tr>
+        <tr><td>Presisi kelas ganas</td><td>{{ (info.precision_ganas * 100)|round(1) }}%</td></tr>
+        <tr><td>Data latih / uji</td><td>{{ info.n_train }} / {{ info.n_test }}</td></tr>
+      </table>
+      <p class="muted" style="margin-top:14px">Dataset: Breast Cancer Wisconsin (Diagnostic), bawaan scikit-learn.
+        Aplikasi ini dibuat untuk tugas kuliah, bukan alat diagnosis medis.</p>
+    </div>
+  </div>
+
+  <script>
+    const CONTOH = {{ contoh|tojson }};
+    const NAMA = {{ fields|map(attribute=1)|list|tojson }};
+    function isi(jenis) {
+      NAMA.forEach((n, i) => { document.getElementById(n).value = CONTOH[jenis][i]; });
+    }
+  </script>
+</body>
+</html>

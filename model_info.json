@@ -1,0 +1,26 @@
+{
+  "model": "Logistic Regression",
+  "accuracy": 0.974,
+  "recall_ganas": 0.976,
+  "precision_ganas": 0.953,
+  "confusion_matrix": [
+    [
+      41,
+      1
+    ],
+    [
+      2,
+      70
+    ]
+  ],
+  "n_train": 455,
+  "n_test": 114,
+  "features": [
+    "worst radius",
+    "worst texture",
+    "worst smoothness",
+    "worst compactness",
+    "worst concavity",
+    "worst concave points"
+  ]
+}
